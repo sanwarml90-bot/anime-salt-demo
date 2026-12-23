@@ -88,6 +88,7 @@ const FIELDS=`id title{romaji english native} description(asHtml:false) averageS
 coverImage{extraLarge large} bannerImage siteUrl
 trailer{id site thumbnail}
 externalLinks{url site type language}
+streamingEpisodes{title url site thumbnail}
 nextAiringEpisode{episode airingAt timeUntilAiring}`;
 
 async function gql(query,variables={},cacheKey=null){
@@ -179,6 +180,15 @@ function legalLinks(m){
       (u.includes('youtube.com')&&(s.includes('muse')||s.includes('ani-one')||s.includes('ani one')));
   });
 }
+function episodeLinks(m){
+  const eps=(m.streamingEpisodes||[]).filter(e=>{
+    const s=(e.site||'').toLowerCase(),u=(e.url||'').toLowerCase();
+    return LEGAL.some(k=>s.includes(k))||u.includes('crunchyroll.com');
+  }).slice(0,8);
+  if(!eps.length)return '';
+  return `<h3>🎬 Legal episode links</h3><div class="links">${eps.map(e=>
+    `<a href="${esc(e.url)}" target="_blank" rel="noopener">▶ ${esc(e.title||e.site||'Episode')}</a>`).join('')}</div>`;
+}
 function trailerHtml(m){
   const t=m.trailer;if(!t?.id)return '<div class="msg">Is anime ka official trailer AniList par nahi hai.</div>';
   let src='';
@@ -209,6 +219,7 @@ function openDetail(m){
           :'<span class="m">AniList par iske legal streaming links nahi mile. Crunchyroll / Muse Asia / Ani-One Asia par naam search karke dekho.</span>'}
         ${m.siteUrl?`<a class="alt" href="${esc(m.siteUrl)}" target="_blank" rel="noopener">AniList page</a>`:''}
       </div>
+      ${episodeLinks(m)}
       <p class="desc">${esc((m.description||'Description nahi hai.').replace(/<[^>]*>/g,''))}</p>
     </div>`;
   $('modal').classList.add('open');document.body.style.overflow='hidden';
